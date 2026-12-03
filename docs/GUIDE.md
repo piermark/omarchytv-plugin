@@ -127,7 +127,7 @@ resume are the same key on the TV).
 
 Use the TV as a second Hyprland monitor (`omarchy-tv screen extend`), or mirror and stop
 the session. After a successful extend the tab shows the layout and a way to move a window
-to that screen.
+to that screen. Mirroring is an unencrypted stream, so it needs `"castServe": true` in `config.json` (see [CAST.md](CAST.md#ports-and-privacy)); the extended monitor goes through the same stream.
 
 **Camera on the TV** (OmarchyTV 2.23, Android TV): **Start** opens a page in your browser,
 which asks for the webcam and microphone; the TV then asks its owner (Don't allow has the
