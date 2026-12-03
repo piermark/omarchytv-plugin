@@ -287,6 +287,13 @@ Capability `media:camera-in` (Android 8+ with a WebView). One call at a time; th
 browser and relays these three calls. Media goes browser to TV on the LAN, never through omarchy-link, never
 recorded. While the call runs the TV shows a red "camera and mic from the PC" badge.
 
+### The LG / Samsung bridge does not serve media unless the PC user allows it (2.23.2)
+
+`GET /v1/media/list`, `/v1/media/f/…` and `/v1/media/s/…` answer `403 {"error":"plaintext_off","message"}` unless
+`"castServe": true` is set in omarchy-link's `config.json`. The bridge is plain HTTP and webOS/Tizen cannot do the
+encrypted upload, so these bytes would be readable on the LAN. A signed URL issued while the switch was on stops
+working when it is turned off. Nothing the TV sends can turn it on.
+
 ### The LG / Samsung TV's own remote, on the bridge (v2.23)
 
 `omarchy-tv webos-serve` (port 8765), the agents' key (`X-Omarchy-Agent`), LAN peers only. The bridge talks to the
@@ -931,7 +938,7 @@ Nothing the TV sends can turn that on, and the plugin never serves a byte in pla
 **What the PC does when the TV asks for a file of its own** (`media_play`, Cinemarchy › PC folders), and for
 `cast <file>`: a file up to `castUploadMax` goes as an encrypted `PUT /v1/cast/file` (A256GCM-STREAM, §5.1) and
 is cast by its `file` hash, with no port. A bigger file, or a launcher without `cast-upload`, is declined with a
-message (a toast on the TV for `media_play`), unless the PC user allowed unencrypted serving, which is then the
+message (for `media_play`, a `media_list` event with `error` set, which Cinemarchy shows as a row above the folder), unless the PC user allowed unencrypted serving, which is then the
 fallback for that file only. A file that fits is always uploaded encrypted, even when serving is allowed. A live
 screen (`cast --screen`, the TV's mirror request) cannot be uploaded, so it needs the same opt-in, and `console`
 too.

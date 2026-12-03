@@ -41,7 +41,7 @@ omarchy-link desktop                                                     # launc
 **Nothing is served from this PC in plaintext unless you turn that on.** The PC opens **no listening port**, and a
 file you send, or one the TV asks for from Cinemarchy's PC folders, goes as an encrypted upload (up to the TV's
 `castUploadMax`, 64 MiB on the mock; launcher 2.23.1 or newer). A file that does not fit, or a launcher that cannot
-receive encrypted files, is **declined with a message** (a toast on the TV when it asked), not streamed in the clear.
+receive encrypted files, is **declined with a message** (for a file the TV asked for, a `[!]` row in Cinemarchy's folder list), not streamed in the clear.
 
 One switch allows plain HTTP from this PC, and it is yours: `--serve` on the command, or `"castServe": true` in
 `config.json` (off by default; nothing the TV sends can turn it on). It is **unencrypted**: anyone who can see the

@@ -253,6 +253,8 @@ listens on 8765 on the LAN; stop it when the TV is set up. The widget stores the
 pid (mode 0600, checked against `/proc`) so it can stop a bridge it started even after the
 shell restarts, and it never stops one started elsewhere.
 
+The bridge is plain HTTP, and an LG or Samsung TV cannot do Omarchy Link's encryption, so the bridge **does not serve your media folders** (Cinemarchy › Omarchy PC) unless you turn on `"castServe": true` in `config.json`. Without it the TV's list shows a message saying so. Turn it on only on a network you trust: the files then cross the LAN unencrypted.
+
 With the bridge on, Televideo, the Guide, AI LIVE and the night shift work from the bar:
 
 ![Televideo through the LG / Samsung bridge](screenshots/08b-lg-bridge-televideo.png)

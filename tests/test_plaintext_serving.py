@@ -46,6 +46,7 @@ class Base(unittest.TestCase):
         s.cfg, s.log, s.stream = cfg or {}, mock.Mock(), mock.Mock()
         s.client = link.Client(p.tv, p.pc_id, False)
         s._tell_tv = mock.Mock()
+        s._decline_media = mock.Mock()
         return s
 
     def media_file(self, name, size):
@@ -66,8 +67,8 @@ class TvAsksForAFile(Base):
         with mock.patch.object(cast, "FileServer", side_effect=AssertionError("a plaintext server was opened")):
             self.play(s, f)
         self.assertEqual(tv.casts, [])
-        s._tell_tv.assert_called_once()
-        self.assertIn("Not played", s._tell_tv.call_args[0][0])
+        s._decline_media.assert_called_once()
+        self.assertIn("Not played", s._decline_media.call_args[0][1])
         self.assertIn("unencrypted", " ".join(str(c) for c in s.log.call_args_list))
 
     def test_default_small_file_goes_as_an_encrypted_upload(self):
@@ -81,7 +82,7 @@ class TvAsksForAFile(Base):
         c = tv.casts[-1]
         self.assertIn("file", c)
         self.assertNotIn("url", c)
-        s._tell_tv.assert_not_called()
+        s._decline_media.assert_not_called()
 
     def test_launcher_without_encrypted_uploads_gets_nothing(self):
         tv = self.tv()
@@ -92,7 +93,17 @@ class TvAsksForAFile(Base):
              mock.patch.object(cast, "FileServer", side_effect=AssertionError("a plaintext server was opened")):
             self.play(s, f)
         self.assertEqual(tv.casts, [])
-        self.assertIn("encrypted", s._tell_tv.call_args[0][0])
+        self.assertIn("Update the TV app", s._decline_media.call_args[0][2])
+
+    def test_a_declined_file_is_explained_in_the_tv_list(self):
+        self.tv()
+        s = self.session()
+        s._decline_media = session.Session._decline_media.__get__(s)
+        with mock.patch.object(media, "listing", return_value={"path": "Videos", "dirs": [], "files": []}) as ls:
+            s._decline_media("Videos/film.mkv", "Not played: too big.", "why")
+        ls.assert_called_once_with("Videos")
+        kind, body = s.stream.send.call_args[0]
+        self.assertEqual((kind, body["error"], body["errorDetail"], body["path"]), ("media_list", "Not played: too big.", "why", "Videos"))
 
     def test_opt_in_serves_big_files_only_when_the_pc_user_set_it(self):
         tv = self.tv(cast_upload_max=1024)

@@ -646,9 +646,28 @@ class Session:
                 cast.via_link(client, item, serve_ok=cast.plaintext_allowed(self.cfg), wait=True, out=self.log)
             except Exception as e:  # noqa: BLE001
                 self.log(f"media play {p.name}: {e}")
-                if isinstance(e, cast.CastError) and e.code in ("too_large", "no_encrypted_upload", "serve_needed"):
-                    self._tell_tv(f"Not played: {str(e).split('. ')[0]}.")
+                # The TV's list row clips the title at about 24 characters and the detail at about 45.
+                short = {"too_large": ("Not played: too big", "Over the encrypted-link limit; see castServe"),
+                         "no_encrypted_upload": ("Not played: old TV app", "Update the TV app to 2.23.1 or newer"),
+                         "serve_needed": ("Not played: HTTP is off", "Plain HTTP is off: castServe on the PC")}
+                if isinstance(e, cast.CastError) and e.code in short:   # the full reason is in the log line above
+                    self._decline_media(str(data.get("path", "")), *short[e.code])
         threading.Thread(target=run, daemon=True).start()
+
+    def _decline_media(self, path: str, text: str, detail: str = "") -> None:
+        """Say why a file was not played, in Cinemarchy's own list (a media_list with `error`, and optionally
+        `errorDetail`, shown as a row above the folder), because the TV's notifications may be off. Best effort."""
+        if not self.stream:
+            return
+        parent = path.rsplit("/", 1)[0][:1024] if "/" in path else ""
+        try:
+            res = media.listing(parent)
+        except Exception:  # noqa: BLE001 - the message matters more than the folder
+            res = {"path": parent, "dirs": [], "files": []}
+        res["error"] = text[:200]
+        if detail:
+            res["errorDetail"] = detail[:200]
+        self.stream.send("media_list", res)
 
     def _tell_tv(self, text: str) -> None:
         """A short message on the TV (why a file was not played). Best effort."""
